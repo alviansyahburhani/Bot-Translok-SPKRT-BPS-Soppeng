@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <base target="_top">
+    <style>
+      * { box-sizing: border-box; }
+      html, body { height: 100%; }
+      body {
+        margin: 0;
+        display: flex;
+        flex-direction: column;
+        font-family: "Google Sans", Roboto, -apple-system, "Segoe UI", Arial, sans-serif;
+        font-size: 12px;
+        line-height: 1.4;
+        color: #202124;
+        background: #fff;
+      }
+      main { flex: 1; overflow-y: auto; padding: 0 14px; }
+
+      .header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 8px;
+        padding: 10px 14px;
+        border-bottom: 1px solid #e8eaed;
+      }
+      .header span:first-child { color: #5f6368; }
+      .badge {
+        font-weight: 600;
+        background: #e8f0fe;
+        color: #174ea6;
+        padding: 3px 9px;
+        border-radius: 10px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      section { padding: 16px 0; border-bottom: 1px solid #e8eaed; }
+      section:last-child { border-bottom: none; }
+      h2 { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; font-size: 13px; font-weight: 600; }
+      .step {
+        width: 20px;
+        height: 20px;
+        flex: none;
+        border-radius: 50%;
+        background: #1a73e8;
+        color: #fff;
+        font-size: 11px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .field + .field { margin-top: 12px; }
+      label { display: block; font-weight: 500; margin-bottom: 4px; }
+      .hint { font-size: 11px; color: #5f6368; margin: 4px 0 0; }
+      input, select {
+        width: 100%;
+        min-width: 0;
+        height: 34px;
+        padding: 0 8px;
+        border: 1px solid #dadce0;
+        border-radius: 6px;
+        font: inherit;
+        background: #fff;
+      }
+      input:focus, select:focus, button:focus-visible, summary:focus-visible {
+        outline: 2px solid #1a73e8;
+        outline-offset: 1px;
+      }
+      button { font: inherit; cursor: pointer; border-radius: 6px; }
+      button:disabled { cursor: default; opacity: .6; }
+      .row { display: flex; gap: 6px; }
+      .row > * { flex: 1; min-width: 0; }
+
+      .btn-sec {
+        width: 100%;
+        height: 34px;
+        background: #fff;
+        border: 1px solid #1a73e8;
+        color: #1a73e8;
+        font-weight: 600;
+      }
+      .btn-sec:hover:enabled { background: #e8f0fe; }
+      .btn-text { background: none; border: none; color: #1a73e8; font-weight: 600; padding: 6px 4px; }
+      .row > .btn-text { flex: none; }
+
+      #mappingList { margin-top: 10px; }
+      #mappingList:empty::after {
+        content: "Belum ada tag. Klik Baca Tag Template.";
+        display: block;
+        padding: 14px 8px;
+        border: 1px dashed #dadce0;
+        border-radius: 6px;
+        text-align: center;
+        color: #5f6368;
+      }
+      .map-item {
+        background: #f8f9fa;
+        border: 1px solid #e8eaed;
+        border-radius: 8px;
+        padding: 8px;
+        margin-bottom: 8px;
+      }
+      .map-top { display: flex; gap: 4px; margin-bottom: 6px; }
+      .inp-tag { font-weight: 600; }
+      .btn-x { width: 34px; flex: none; border: none; background: none; color: #5f6368; font-size: 16px; }
+      .btn-x:hover { background: #fce8e6; color: #c5221f; }
+
+      details { margin-top: 8px; border-top: 1px solid #e8eaed; padding-top: 10px; }
+      summary { font-weight: 500; color: #5f6368; cursor: pointer; }
+      details .row { margin-top: 10px; }
+
+      .footer { padding: 10px 14px 12px; border-top: 1px solid #e8eaed; box-shadow: 0 -2px 6px rgba(60,64,67,.08); }
+      .btn-main {
+        width: 100%;
+        height: 40px;
+        background: #1a73e8;
+        color: #fff;
+        border: none;
+        font-size: 13px;
+        font-weight: 600;
+      }
+      .btn-main:hover:enabled { background: #1557b0; }
+      #status { margin-bottom: 8px; padding: 8px 10px; border-radius: 6px; display: none; }
+      .ok { background: #e6f4ea; color: #137333; }
+      .err { background: #fce8e6; color: #a50e0e; }
+    </style>
+  </head>
+  <body>
+    <div class="header">
+      <span>Data dari sheet</span>
+      <span class="badge" id="sheetName">...</span>
+    </div>
+
+    <main>
+      <section>
+        <h2><span class="step">1</span>Template &amp; folder</h2>
+        <div class="field">
+          <label for="templateUrl">Template Google Docs</label>
+          <input type="text" id="templateUrl" placeholder="Tempel link dokumen">
+        </div>
+        <div class="field">
+          <label for="folderUrl">Folder tujuan di Drive</label>
+          <input type="text" id="folderUrl" placeholder="Tempel link folder">
+        </div>
+      </section>
+
+      <section>
+        <h2><span class="step">2</span>Isi dokumen</h2>
+        <button class="btn-sec" id="btnScan" onclick="scanTemplate()">↻ Baca Tag Template</button>
+        <p class="hint">Hubungkan tiap tag dengan kolom di sheet.</p>
+        <div id="mappingList"></div>
+        <button class="btn-text" onclick="tambahBarisMapping()">+ Tambah tag manual</button>
+        <details>
+          <summary>Ukuran foto (opsional)</summary>
+          <div class="row">
+            <div>
+              <label for="lebarFoto">Lebar maks. (px)</label>
+              <input type="number" id="lebarFoto" value="200">
+            </div>
+            <div>
+              <label for="tinggiFoto">Tinggi maks. (px)</label>
+              <input type="number" id="tinggiFoto" value="135">
+            </div>
+          </div>
+        </details>
+      </section>
+
+      <section>
+        <h2><span class="step">3</span>Nama file</h2>
+        <div class="field">
+          <label for="polaNamaFile">Pola nama</label>
+          <input type="text" id="polaNamaFile" placeholder="Translok SPKRT <<Nama Lengkap>>">
+        </div>
+        <div class="row" style="margin-top:6px;">
+          <select id="pilihKolomNama" aria-label="Kolom untuk nama file"></select>
+          <button class="btn-text" onclick="sisipkanKeNamaFile()">+ Sisipkan</button>
+        </div>
+      </section>
+    </main>
+
+    <div class="footer">
+      <div id="status" role="status"></div>
+      <button class="btn-main" id="btnRun" onclick="jalankan()">Generate Docs &amp; PDF</button>
+    </div>
+
+    <script>
+      let daftarHeader = [];
+
+      google.script.run.withSuccessHandler(initForm).getInitialData();
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/"/g, '&quot;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;');
+      }
+
+      function initForm(res) {
+        document.getElementById('sheetName').innerText = res.sheetName;
+        daftarHeader = res.headers || [];
+        document.getElementById('pilihKolomNama').innerHTML = buatOpsiHeader('');
+
+        const c = res.config || {};
+        if (c.templateUrl) document.getElementById('templateUrl').value = c.templateUrl;
+        if (c.folderUrl) document.getElementById('folderUrl').value = c.folderUrl;
+        if (c.polaNamaFile) document.getElementById('polaNamaFile').value = c.polaNamaFile;
+        if (c.lebarFoto) document.getElementById('lebarFoto').value = c.lebarFoto;
+        if (c.tinggiFoto) document.getElementById('tinggiFoto').value = c.tinggiFoto;
+
+        if (c.mappings && c.mappings.length > 0) {
+          c.mappings.forEach(m => tambahBarisMapping(m.tag, m.kolom, m.tipe));
+        }
+      }
+
+      function sisipkanKeNamaFile() {
+        const kolom = document.getElementById('pilihKolomNama').value;
+        if (!kolom) return;
+        const input = document.getElementById('polaNamaFile');
+        input.value += `<<${kolom}>>`;
+        input.focus();
+      }
+
+      function buatOpsiHeader(terpilih) {
+        let html = '<option value="">Pilih kolom...</option>';
+        daftarHeader.forEach(h => {
+          const aman = escapeHtml(h);
+          html += `<option value="${aman}" ${h === terpilih ? 'selected' : ''}>${aman}</option>`;
+        });
+        return html;
+      }
+
+      function tambahBarisMapping(tag = '', kolom = '', tipe = 'teks') {
+        const container = document.getElementById('mappingList');
+        const div = document.createElement('div');
+        div.className = 'map-item';
+
+        if (!kolom && tag) {
+          const bersih = tag.replace(/^<<|>>$/g, '').trim();
+          const cocok = daftarHeader.find(h => h.trim().toLowerCase() === bersih.toLowerCase());
+          if (cocok) kolom = cocok;
+          if (bersih.toLowerCase().includes('foto')) tipe = 'foto';
+        }
+
+        div.innerHTML = `
+          <div class="map-top">
+            <input type="text" class="inp-tag" value="${escapeHtml(tag)}" placeholder="<<Tag Docs>>">
+            <button class="btn-x" onclick="this.closest('.map-item').remove()" title="Hapus">×</button>
+          </div>
+          <div class="row">
+            <select class="inp-kolom" style="flex:2;">${buatOpsiHeader(kolom)}</select>
+            <select class="inp-tipe" style="flex:1;">
+              <option value="teks" ${tipe === 'teks' ? 'selected' : ''}>Teks</option>
+              <option value="foto" ${tipe === 'foto' ? 'selected' : ''}>Foto</option>
+            </select>
+          </div>
+        `;
+        container.appendChild(div);
+      }
+
+      function scanTemplate() {
+        const url = document.getElementById('templateUrl').value.trim();
+        if (!url) return alert('Isi Link Template Docs dulu.');
+
+        const btn = document.getElementById('btnScan');
+        btn.disabled = true;
+        btn.innerText = 'Membaca...';
+
+        google.script.run
+          .withSuccessHandler(tags => {
+            btn.disabled = false;
+            btn.innerText = '↻ Baca Tag Template';
+            document.getElementById('mappingList').innerHTML = '';
+            if (!tags.length) return alert('Tag <<...>> tidak ditemukan di template.');
+            tags.forEach(t => tambahBarisMapping(t));
+          })
+          .withFailureHandler(err => {
+            btn.disabled = false;
+            btn.innerText = '↻ Baca Tag Template';
+            alert('Error: ' + err.message);
+          })
+          .bacaTagDariTemplate(url);
+      }
+
+      function jalankan() {
+        const mappings = [];
+        document.querySelectorAll('.map-item').forEach(card => {
+          const tag = card.querySelector('.inp-tag').value.trim();
+          const kolom = card.querySelector('.inp-kolom').value;
+          const tipe = card.querySelector('.inp-tipe').value;
+          if (tag && kolom) mappings.push({ tag, kolom, tipe });
+        });
+
+        // Pengaturan dikunci sekali di awal, dipakai untuk semua putaran
+        const config = {
+          templateUrl: document.getElementById('templateUrl').value.trim(),
+          folderUrl: document.getElementById('folderUrl').value.trim(),
+          polaNamaFile: document.getElementById('polaNamaFile').value.trim(),
+          lebarFoto: document.getElementById('lebarFoto').value,
+          tinggiFoto: document.getElementById('tinggiFoto').value,
+          mappings: mappings
+        };
+
+        document.getElementById('btnRun').disabled = true;
+        document.getElementById('status').style.display = 'none';
+        jalankanPutaran(config, null, { berhasil: 0, perluDicek: 0, gagal: 0 });
+      }
+
+      function jalankanPutaran(config, lanjutan, total) {
+        const btn = document.getElementById('btnRun');
+        const jumlah = total.berhasil + total.perluDicek + total.gagal;
+        btn.innerText = `Memproses... (${jumlah} baris diproses)`;
+
+        google.script.run
+          .withSuccessHandler(res => {
+            total.berhasil += res.berhasil;
+            total.perluDicek += res.perluDicek;
+            total.gagal += res.gagal;
+
+            if (res.lanjutan) return jalankanPutaran(config, res.lanjutan, total);
+
+            const bersih = total.perluDicek === 0 && total.gagal === 0;
+            tampilkanStatus(bersih ? 'ok' : 'err',
+              `Proses selesai. Berhasil: ${total.berhasil}, perlu dicek: ${total.perluDicek}, gagal: ${total.gagal}.` +
+              (bersih ? '' : ' Lihat kolom Status Generator.'));
+          })
+          .withFailureHandler(err => {
+            tampilkanStatus('err', 'Gagal: ' + err.message + ' (Klik Generate lagi untuk melanjutkan.)');
+          })
+          .prosesGenerate(config, lanjutan);
+      }
+
+      function tampilkanStatus(kelas, pesan) {
+        const btn = document.getElementById('btnRun');
+        const st = document.getElementById('status');
+        btn.disabled = false;
+        btn.innerText = 'Generate Docs & PDF';
+        st.className = kelas;
+        st.innerText = pesan;
+        st.style.display = 'block';
+      }
+    </script>
+  </body>
+</html>
